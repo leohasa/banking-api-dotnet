@@ -1,6 +1,7 @@
 # Next steps
 
-Working notes for resuming the .NET port. Read this file and `README.md` first.
+Working notes for resuming the .NET port. The architecture rules and the checklist for porting a slice are in
+`AGENTS.md`; read it first.
 
 ## Where things stand (2026-12-18)
 
@@ -30,7 +31,7 @@ Working notes for resuming the .NET port. Read this file and `README.md` first.
 
 ## Pending work, in suggested order
 
-Each slice follows the checklist at the end. Java sources are relative to `src/main/java/gt/edu/cunoc/banking/`.
+Each slice follows the checklist in `AGENTS.md`. Java sources are relative to `src/main/java/gt/edu/cunoc/banking/`.
 
 1. **Identity / login.** Java route: `POST /api/auth/login`.
    - Java: `identity/` and `shared/security/`; table `V6__crear_usuarios.sql`; demo data `db/demo/R__datos_demostracion.sql`.
@@ -88,21 +89,3 @@ Each slice follows the checklist at the end. Java sources are relative to `src/m
 - `Problems.WriteAsync` uses `IProblemDetailsService`. It writes nothing when the client accepts only `text/html`;
   the status is still correct. If that matters, write `application/problem+json` directly.
 - Add a test that a short or empty `Jwt:Secret` aborts startup (`ValidateOnStart`).
-
-## Checklist for a new slice
-
-1. Read the Java use case, endpoint, ports, adapter and its tests (unit and integration).
-2. Add a DbUp script if the slice needs schema. Never edit a script that has already run.
-3. In `src/Modules/<Module>/Banking.<Module>/UseCases/<Case>/`:
-   - `Core`: command or query, result, and use case.
-   - `Http`: endpoint, nested request/response, validator, and Mapperly web mapper.
-4. Ports in `Core/Ports/Out`, adapters in `Infrastructure`, and registration in `<Module>Module.cs`. Use `internal` by
-   default; put only what other modules need in `*.Contracts`.
-5. Writes that publish events: `await using var tx = await unitOfWork.BeginTransactionAsync(ct)`, then save, then
-   `events.Publish(...)`, then `await tx.CommitAsync(ct)`.
-6. Tests in `tests/Banking.Tests/<Module>/`:
-   - Port the Java cases, asserting status, body, Problem Details and the persisted rows (Dapper helpers in
-     `PostgresDatabase`).
-   - Add a 401/403 case for every protected route.
-7. `dotnet build` (warnings are errors), then `dotnet test --project tests/Banking.Tests`.
-8. One Conventional Commit per slice, with its tests and docs.

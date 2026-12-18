@@ -53,4 +53,5 @@ dotnet test --project tests/Banking.Tests
 
 ## Next steps
 
-Pending work, decisions taken and the checklist for porting a slice: [docs/next-steps.md](docs/next-steps.md).
+Architecture rules for contributors and agents: [AGENTS.md](AGENTS.md). Pending work and decisions taken:
+[docs/next-steps.md](docs/next-steps.md).
