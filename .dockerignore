@@ -1,0 +1,13 @@
+**
+!global.json
+!Directory.Build.props
+!Directory.Packages.props
+!src/
+!src/**/
+!src/**/*.cs
+!src/**/*.csproj
+!src/**/*.sql
+!src/Banking.Api/appsettings.json
+!src/Banking.Api/appsettings.Docker.json
+**/bin/
+**/obj/

@@ -6,6 +6,7 @@
     <ProjectReference Include="..\..\Customers\Banking.Customers.Contracts\Banking.Customers.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="MailKit" />
     <PackageReference Include="Riok.Mapperly" PrivateAssets="all" ExcludeAssets="runtime" />
   </ItemGroup>
   <ItemGroup>

@@ -8,6 +8,7 @@ using Banking.Shared.Events;
 using Banking.Shared.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 
 namespace Banking.Notifications;
 
@@ -18,7 +19,10 @@ public static class NotificationsModule
         services.AddModuleDbContext<NotificationsDbContext>();
         services.AddScoped<INotificationRepository, NotificationPersistenceAdapter>();
         services.AddOptions<EmailOptions>().BindConfiguration(EmailOptions.Section);
-        services.AddSingleton<IEmailSender, ConsoleEmailSender>();
+        services.AddSingleton<IEmailSender>(services =>
+            services.GetRequiredService<IHostEnvironment>().IsEnvironment("Docker")
+                ? ActivatorUtilities.CreateInstance<SmtpEmailSender>(services)
+                : ActivatorUtilities.CreateInstance<ConsoleEmailSender>(services));
         services.AddScoped<IEventListener<CustomerRegistered>, NotificationListeners>();
         services.AddScoped<IEventListener<TransferCompleted>, NotificationListeners>();
         services.TryAddSingleton(TimeProvider.System);

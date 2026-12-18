@@ -43,6 +43,27 @@ dotnet run --project src/Banking.Api        # http://127.0.0.1:8080, API referen
 
 The DbUp scripts in `src/Banking.Api/Database/Scripts` run at startup.
 
+`GET /api/status` is public and returns `{"status":"ok","service":"banking-api"}`. For a database health
+check, use `/health/ready` instead. Send `X-Trace-Id` to correlate requests, responses and Problem Details.
+The API accepts one ID of 1–64 ASCII letters, digits or hyphens; otherwise it generates one.
+
+For a **disposable local database only**, set `DemoData__Enabled=true` before starting the API to apply the
+separate DbUp demo script set. The fictional users are `cajero`, `lucia` and `carlos`, with the public demo
+password `Demo#2026`. The flag is off by default. Disabling it later does not remove inserted rows.
+
+## Run locally with Docker Compose
+
+1. Set `DB_PASSWORD` (use a random hexadecimal value) and `JWT_SECRET` (at least 32 bytes) in your
+   environment or an untracked `.env` file.
+2. Run `docker compose up --build -d`, then check `http://127.0.0.1:8080/health/ready`.
+3. Open Mailpit at `http://127.0.0.1:8025`. `docker compose logs api` shows compact JSON logs.
+
+The Docker environment sends mail to the private Mailpit SMTP port with a two-second deadline.
+Development and tests use the console adapter. PostgreSQL is persisted in the Compose `banking-data`
+volume. Published ports bind only to localhost; override `API_PORT`, `DB_PORT` or `MAILPIT_PORT` if
+needed. To load the fictional accounts into a disposable Compose database, set `DEMO_DATA_ENABLED=true`
+before startup. This local stack is not intended for production.
+
 ## Test
 
 Docker must be running (Testcontainers starts `postgres:17`).

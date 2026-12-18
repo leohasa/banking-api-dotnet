@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json;
 using FluentValidation.Results;
 
@@ -15,7 +14,7 @@ internal static class ValidationProblems
         problem.Extensions["errors"] = failures
             .Select(f => new { field = JsonNamingPolicy.CamelCase.ConvertName(f.PropertyName), message = f.ErrorMessage })
             .ToList();
-        problem.Extensions["traceId"] = Activity.Current?.Id ?? http.TraceIdentifier;
+        problem.Extensions["traceId"] = http.TraceIdentifier;
         return problem;
     }
 }
