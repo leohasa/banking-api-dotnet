@@ -5,6 +5,7 @@
     <ProjectReference Include="..\Banking.Customers.Contracts\Banking.Customers.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Dapper" />
     <PackageReference Include="FastEndpoints" />
     <PackageReference Include="Riok.Mapperly" PrivateAssets="all" ExcludeAssets="runtime" />
   </ItemGroup>

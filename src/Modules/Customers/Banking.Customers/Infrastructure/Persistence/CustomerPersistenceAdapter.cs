@@ -40,4 +40,14 @@ internal sealed class CustomerPersistenceAdapter(CustomersDbContext db) : ICusto
 
     public Task<bool> ExistsByEmailAsync(string email, CancellationToken cancellationToken) =>
         db.Customers.AnyAsync(c => c.Email == email, cancellationToken);
+
+    public async Task<Customer?> FindForUpdateAsync(long id, CancellationToken ct)
+    {
+        // Both write slices save a complete row; lock it to avoid overwriting each other's changes.
+        var record = await db.Customers
+            .FromSql($"SELECT id, name, email, photo_reference FROM customers WHERE id = {id} FOR UPDATE")
+            .AsNoTracking()
+            .SingleOrDefaultAsync(ct);
+        return record is null ? null : CustomerPersistenceMapper.ToDomain(record);
+    }
 }

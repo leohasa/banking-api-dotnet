@@ -8,4 +8,6 @@ internal interface ICustomerRepository
     Task<Customer> SaveAsync(Customer customer, CancellationToken cancellationToken);
 
     Task<bool> ExistsByEmailAsync(string email, CancellationToken cancellationToken);
+
+    Task<Customer?> FindForUpdateAsync(long id, CancellationToken ct);
 }

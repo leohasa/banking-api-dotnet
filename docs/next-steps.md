@@ -37,17 +37,18 @@ Each slice follows the checklist in `AGENTS.md`. Java sources are relative to `s
    - Java: `identity/` and `shared/security/`; table `V6__crear_usuarios.sql`; demo data `db/demo/R__datos_demostracion.sql`.
    - Needs a users table script, password hashing (BCrypt.Net-Next), and token issuance with `JsonWebTokenHandler` using
      `JwtSettings` (issuer, ttl, role claim `role`, plus `customer_id` for customers).
-2. **Customers: get, list, edit, upload photo.** Java routes:
+2. **Customers: get, list, edit, upload photo — implemented.** Java routes:
    - `GET /api/customers/{id}`
    - `GET /api/customers` (paging, name filter, sort, max size)
    - `PUT /api/customers/{id}`
    - `POST /api/customers/{id}/photo` (multipart, 2 MB)
 
    Java: `customers/usecases/{get,list,edit,uploadphoto}`, `customers/core/readmodel`, `customers/infrastructure/storage/MockPhotoStorage`.
-   - Use Dapper for the read model queries.
-   - The photo endpoint needs `AllowFileUploads()` in FastEndpoints, and a size limit.
+    - The detail and list reads use Dapper.
+    - The photo endpoint accepts multipart PNG and JPEG uploads up to 2 MiB and stores a simulated reference.
 3. **Resource ownership.** Java: `shared/security/ResourceOwnership.java` and the rules in `SecurityConfig.java`.
-   - `GET /api/customers/{id}` and its sub-resources: TELLER, or the CUSTOMER whose `customer_id` claim matches.
+    - `GET /api/customers/{id}` — implemented: TELLER, or the CUSTOMER whose `customer_id` claim matches.
+      Ownership for the account list and composed profile belongs to those routes.
    - `GET /api/accounts/{id}/statement`: TELLER, or the owner of the account.
    - `POST /api/transfers`: CUSTOMER; the source account owner is checked in the endpoint.
 4. **Accounts module.** Java routes:
@@ -57,7 +58,8 @@ Each slice follows the checklist in `AGENTS.md`. Java sources are relative to `s
    - `POST /api/transfers`
 
    Java: `accounts/`; scripts V1 (accounts part), V2 (non-negative balance), V3 (movements), V4 (drop FK to customers).
-   - Accounts needs `ICustomerLookup` from `Banking.Customers.Contracts` (Java `customers/core/moduleapi`).
+    - Customers provides and registers `ICustomerLookup` from `Banking.Customers.Contracts`
+      (Java `customers/core/moduleapi`).
    - The transfer publishes `TransferCompleted`.
 5. **Transfer notification.** Java: `notifications/core/event/NotificationListeners.java`.
    - Add `IEventListener<TransferCompleted>`: a notice of kind `TRANSFERENCIA` to the source holder, looked up through
