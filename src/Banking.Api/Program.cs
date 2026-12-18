@@ -2,6 +2,7 @@ using Banking.Api.Database;
 using Banking.Api.Errors;
 using Banking.Api.Security;
 using Banking.Customers;
+using Banking.Identity;
 using Banking.Notifications;
 using Banking.Shared.Infrastructure;
 using FastEndpoints;
@@ -24,9 +25,10 @@ builder.Services.AddBankingSecurity();
 
 builder.Services.AddBankingPersistence();
 builder.Services.AddCustomersModule();
+builder.Services.AddIdentityModule();
 builder.Services.AddNotificationsModule();
 
-builder.Services.AddFastEndpoints(options => options.Assemblies = [CustomersModule.Assembly]);
+builder.Services.AddFastEndpoints(options => options.Assemblies = [CustomersModule.Assembly, IdentityModule.Assembly]);
 builder.Services.OpenApiDocument();
 
 var app = builder.Build();

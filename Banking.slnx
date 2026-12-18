@@ -9,6 +9,9 @@
     <Project Path="src/Modules/Customers/Banking.Customers.Contracts/Banking.Customers.Contracts.csproj" />
     <Project Path="src/Modules/Customers/Banking.Customers/Banking.Customers.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Identity/">
+    <Project Path="src/Modules/Identity/Banking.Identity/Banking.Identity.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Notifications/">
     <Project Path="src/Modules/Notifications/Banking.Notifications/Banking.Notifications.csproj" />
   </Folder>

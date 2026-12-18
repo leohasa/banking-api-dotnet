@@ -39,4 +39,12 @@ public sealed class PostgresDatabase : IAsyncInitializer, IAsyncDisposable
         return await connection.ExecuteScalarAsync<long>(
             "SELECT COUNT(*) FROM customers WHERE email = @email", new { email });
     }
+
+    public async Task InsertUserAsync(string username, string passwordHash, string role, long? customerId)
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.ExecuteAsync(
+            "INSERT INTO app_users (username, password_hash, role, customer_id) VALUES (@username, @passwordHash, @role, @customerId)",
+            new { username, passwordHash, role, customerId });
+    }
 }
