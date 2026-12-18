@@ -1,3 +1,5 @@
+using System.Globalization;
+using Banking.Accounts.Contracts;
 using Banking.Customers.Contracts;
 using Banking.Notifications.Core.Ports.Out;
 using Banking.Notifications.Domain;
@@ -11,11 +13,21 @@ namespace Banking.Notifications.Core.Events;
 /// as Failed and undoes nothing.
 /// </summary>
 internal sealed class NotificationListeners(
-    INotificationRepository notifications, IEmailSender emailSender, TimeProvider clock,
-    ILogger<NotificationListeners> logger) : IEventListener<CustomerRegistered>
+    INotificationRepository notifications, IEmailSender emailSender, ICustomerLookup customers,
+    TimeProvider clock, ILogger<NotificationListeners> logger)
+    : IEventListener<CustomerRegistered>, IEventListener<TransferCompleted>
 {
     public Task OnAsync(CustomerRegistered @event, CancellationToken cancellationToken) =>
         NotifyAsync(@event.Email, "BIENVENIDA", "Bienvenida", "Su registro en el banco se completó.", cancellationToken);
+
+    public async Task OnAsync(TransferCompleted @event, CancellationToken cancellationToken)
+    {
+        var customer = await customers.FindSummaryByIdAsync(@event.HolderId, cancellationToken)
+            ?? throw new InvalidOperationException($"Customer {@event.HolderId} not found for transfer notification.");
+        var body = string.Create(CultureInfo.InvariantCulture,
+            $"Transferencia de {@event.Amount:0.00} desde la cuenta {@event.SourceAccountId} hacia la cuenta {@event.TargetAccountId}.");
+        await NotifyAsync(customer.Email, "TRANSFERENCIA", "Transferencia realizada", body, cancellationToken);
+    }
 
     private async Task NotifyAsync(string to, string kind, string subject, string body, CancellationToken cancellationToken)
     {

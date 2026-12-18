@@ -1,3 +1,4 @@
+using Banking.Accounts.Contracts;
 using Banking.Customers.Contracts;
 using Banking.Notifications.Core.Events;
 using Banking.Notifications.Core.Ports.Out;
@@ -19,6 +20,7 @@ public static class NotificationsModule
         services.AddOptions<EmailOptions>().BindConfiguration(EmailOptions.Section);
         services.AddSingleton<IEmailSender, ConsoleEmailSender>();
         services.AddScoped<IEventListener<CustomerRegistered>, NotificationListeners>();
+        services.AddScoped<IEventListener<TransferCompleted>, NotificationListeners>();
         services.TryAddSingleton(TimeProvider.System);
         return services;
     }
