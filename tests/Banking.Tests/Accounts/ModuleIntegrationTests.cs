@@ -3,6 +3,8 @@ using System.Net;
 using System.Net.Http.Json;
 using Banking.Tests.Customers;
 using Banking.Tests.Support;
+using Dapper;
+using Npgsql;
 
 namespace Banking.Tests.Accounts;
 
@@ -36,5 +38,31 @@ public class ModuleIntegrationTests(BankingApiFactory api)
         client.DefaultRequestHeaders.Authorization = TestTokens.Customer(other);
         using var forbidden = await client.GetAsync(statementPath);
         await AccountOpeningTests.AssertProblemAsync(forbidden, 403, "forbidden");
+    }
+
+    [Test]
+    public async Task MissingCustomerCannotAcquireAnAccountInTheCombinedHost()
+    {
+        const long missingCustomerId = long.MaxValue;
+        using var client = api.CreateClient();
+        client.DefaultRequestHeaders.Authorization = TestTokens.Teller();
+        await using var db = new NpgsqlConnection(api.Database.ConnectionString);
+        const string sql = "SELECT count(*) FROM accounts WHERE customer_id = @missingCustomerId";
+        var args = new { missingCustomerId };
+        var before = await db.ExecuteScalarAsync<long>(sql, args);
+        await Assert.That(before).IsEqualTo(0L);
+
+        using var opened = await client.PostAsJsonAsync(
+            "/api/accounts", new { customerId = missingCustomerId, type = "SAVINGS" });
+        await CustomerTestRequests.ProblemAsync(
+            opened, HttpStatusCode.NotFound, "not-found", "/api/accounts", "Cliente no encontrado");
+
+        var path = $"/api/customers/{missingCustomerId}/accounts";
+        using var listed = await client.GetAsync(path);
+        await CustomerTestRequests.ProblemAsync(
+            listed, HttpStatusCode.NotFound, "not-found", path, "Cliente no encontrado");
+
+        var after = await db.ExecuteScalarAsync<long>(sql, args);
+        await Assert.That(after).IsEqualTo(before);
     }
 }
