@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\..\..\Banking.Shared.Infrastructure\Banking.Shared.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Customers\Banking.Customers.Contracts\Banking.Customers.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Riok.Mapperly" PrivateAssets="all" ExcludeAssets="runtime" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Banking.Tests" />
+  </ItemGroup>
+</Project>
