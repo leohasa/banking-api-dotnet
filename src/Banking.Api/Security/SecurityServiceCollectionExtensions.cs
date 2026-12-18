@@ -1,6 +1,9 @@
 using System.Text;
 using Banking.Api.Errors;
+using Banking.Shared.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -17,7 +20,8 @@ internal static class SecurityServiceCollectionExtensions
         services.AddOptions<JwtSettings>()
             .BindConfiguration(JwtSettings.Section)
             // HS256 needs a key of at least 256 bits (32 bytes).
-            .Validate(s => Encoding.UTF8.GetByteCount(s.Secret) >= 32, "Jwt:Secret must have at least 32 bytes")
+            .Validate(s => !string.IsNullOrWhiteSpace(s.Secret) && Encoding.UTF8.GetByteCount(s.Secret) >= 32,
+                "Jwt:Secret must have at least 32 bytes")
             .ValidateOnStart();
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
@@ -52,7 +56,20 @@ internal static class SecurityServiceCollectionExtensions
                         "Acceso denegado", "No tiene permiso para realizar esta operación")),
                 };
             });
-        services.AddAuthorization();
+        services.TryAddScoped<IAccountOwnershipLookup, NullAccountOwnershipLookup>();
+        services.AddScoped<ResourceOwnership>();
+        services.AddScoped<IAuthorizationHandler, CustomerOwnerHandler>();
+        services.AddScoped<IAuthorizationHandler, AccountOwnerHandler>();
+        services.AddAuthorizationBuilder()
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder()
+                .RequireAuthenticatedUser()
+                .Build())
+            .AddPolicy(AuthorizationPolicies.TellerOrCustomerOwner, policy => policy
+                .RequireAuthenticatedUser()
+                .AddRequirements(new CustomerOwnerRequirement()))
+            .AddPolicy(AuthorizationPolicies.TellerOrAccountOwner, policy => policy
+                .RequireAuthenticatedUser()
+                .AddRequirements(new AccountOwnerRequirement()));
         return services;
     }
 }

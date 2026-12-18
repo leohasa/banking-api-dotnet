@@ -1,7 +1,7 @@
-namespace Banking.Api.Security;
+namespace Banking.Shared.Infrastructure.Security;
 
 /// <summary>Jwt:* settings. The secret comes from user-secrets or the Jwt__Secret variable, never from Git.</summary>
-internal sealed class JwtSettings
+public sealed class JwtSettings
 {
     public const string Section = "Jwt";
 
