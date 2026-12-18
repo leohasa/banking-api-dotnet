@@ -5,6 +5,10 @@
     <Project Path="src/Banking.Shared/Banking.Shared.csproj" />
   </Folder>
   <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/Accounts/">
+    <Project Path="src/Modules/Accounts/Banking.Accounts.Contracts/Banking.Accounts.Contracts.csproj" />
+    <Project Path="src/Modules/Accounts/Banking.Accounts/Banking.Accounts.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Customers/">
     <Project Path="src/Modules/Customers/Banking.Customers.Contracts/Banking.Customers.Contracts.csproj" />
     <Project Path="src/Modules/Customers/Banking.Customers/Banking.Customers.csproj" />

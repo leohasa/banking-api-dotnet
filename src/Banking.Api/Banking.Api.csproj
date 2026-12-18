@@ -3,6 +3,7 @@
     <UserSecretsId>banking-api-dotnet</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Modules\Accounts\Banking.Accounts\Banking.Accounts.csproj" />
     <ProjectReference Include="..\Modules\Customers\Banking.Customers\Banking.Customers.csproj" />
     <ProjectReference Include="..\Modules\Identity\Banking.Identity\Banking.Identity.csproj" />
     <ProjectReference Include="..\Modules\Notifications\Banking.Notifications\Banking.Notifications.csproj" />

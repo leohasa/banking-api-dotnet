@@ -1,3 +1,4 @@
+using Banking.Accounts;
 using Banking.Api.Database;
 using Banking.Api.Errors;
 using Banking.Api.Security;
@@ -7,7 +8,9 @@ using Banking.Notifications;
 using Banking.Shared.Infrastructure;
 using FastEndpoints;
 using FastEndpoints.OpenApi;
+using FluentValidation.Results;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using ProblemDetails = Microsoft.AspNetCore.Mvc.ProblemDetails;
 using Scalar.AspNetCore;
 using Serilog;
 
@@ -25,10 +28,12 @@ builder.Services.AddBankingSecurity();
 
 builder.Services.AddBankingPersistence();
 builder.Services.AddCustomersModule();
+builder.Services.AddAccountsModule();
 builder.Services.AddIdentityModule();
 builder.Services.AddNotificationsModule();
 
-builder.Services.AddFastEndpoints(options => options.Assemblies = [CustomersModule.Assembly, IdentityModule.Assembly]);
+builder.Services.AddFastEndpoints(options =>
+    options.Assemblies = [CustomersModule.Assembly, AccountsModule.Assembly, IdentityModule.Assembly]);
 builder.Services.OpenApiDocument();
 
 var app = builder.Build();
@@ -45,8 +50,8 @@ app.UseAuthorization();
 app.UseFastEndpoints(config =>
 {
     config.Errors.ContentType = "application/problem+json";
-    config.Errors.ProducesMetadataType = typeof(Microsoft.AspNetCore.Mvc.ProblemDetails);
-    config.Errors.ResponseBuilder = ValidationProblems.Build;
+    config.Errors.ProducesMetadataType = typeof(ProblemDetails);
+    config.Errors.ResponseBuilder = BuildValidationProblem;
 });
 
 app.MapOpenApi().AllowAnonymous();
@@ -56,5 +61,35 @@ app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => fa
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") }).AllowAnonymous();
 
 app.Run();
+
+static object BuildValidationProblem(List<ValidationFailure> failures, HttpContext http, int statusCode)
+{
+    if (http.GetEndpoint()?.Metadata.GetMetadata<EndpointDefinition>()?.EndpointType.Assembly != AccountsModule.Assembly)
+        return ValidationProblems.Build(failures, http, statusCode);
+
+    var failure = failures.FirstOrDefault(f =>
+        f.ErrorCode is "malformed-body" or "invalid-parameter" or "missing-parameter");
+    // Body binding failures lack a FluentValidation rule code.
+    var code = failure?.ErrorCode;
+    if (code is null && HttpMethods.IsPost(http.Request.Method) && failures.Any(f => string.IsNullOrEmpty(f.ErrorCode)))
+        code = "malformed-body";
+
+    var problem = code switch
+    {
+        "malformed-body" => Problems.Of(400, "malformed-body", "Cuerpo de la petición inválido",
+            "El cuerpo no es un JSON válido o contiene valores no permitidos"),
+        "invalid-parameter" => Problems.Of(400, "invalid-parameter", "Parámetro inválido", failure!.ErrorMessage),
+        "missing-parameter" => new ProblemDetails
+        {
+            Status = 400, Type = "about:blank", Title = "Bad Request", Detail = failure!.ErrorMessage,
+        },
+        _ => (ProblemDetails)ValidationProblems.Build(failures, http, statusCode),
+    };
+    if (failure is null && HttpMethods.IsGet(http.Request.Method))
+        problem.Detail = "La petición tiene parámetros inválidos";
+    problem.Instance ??= http.Request.Path;
+    problem.Extensions.TryAdd("traceId", System.Diagnostics.Activity.Current?.Id ?? http.TraceIdentifier);
+    return problem;
+}
 
 public partial class Program;
