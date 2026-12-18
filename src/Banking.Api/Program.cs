@@ -2,6 +2,7 @@ using Banking.Accounts;
 using Banking.Api.Database;
 using Banking.Api.Errors;
 using Banking.Api.Security;
+using Banking.Composition;
 using Banking.Customers;
 using Banking.Identity;
 using Banking.Notifications;
@@ -31,9 +32,16 @@ builder.Services.AddCustomersModule();
 builder.Services.AddAccountsModule();
 builder.Services.AddIdentityModule();
 builder.Services.AddNotificationsModule();
+builder.Services.AddComposition();
 
 builder.Services.AddFastEndpoints(options =>
-    options.Assemblies = [CustomersModule.Assembly, AccountsModule.Assembly, IdentityModule.Assembly]);
+    options.Assemblies =
+    [
+        CustomersModule.Assembly,
+        AccountsModule.Assembly,
+        IdentityModule.Assembly,
+        CompositionModule.Assembly,
+    ]);
 builder.Services.OpenApiDocument();
 
 var app = builder.Build();

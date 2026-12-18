@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Banking.Api/Banking.Api.csproj" />
+    <Project Path="src/Banking.Composition/Banking.Composition.csproj" />
     <Project Path="src/Banking.Shared.Infrastructure/Banking.Shared.Infrastructure.csproj" />
     <Project Path="src/Banking.Shared/Banking.Shared.csproj" />
   </Folder>

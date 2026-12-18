@@ -1,4 +1,5 @@
 using System.Globalization;
+using Banking.Accounts.Contracts;
 using Banking.Accounts.Core.Ports.Out;
 using Banking.Accounts.Core.ReadModel;
 using Banking.Accounts.UseCases.AccountStatement.Core;
@@ -8,13 +9,24 @@ using Npgsql;
 namespace Banking.Accounts.Infrastructure.Persistence;
 
 internal sealed class AccountQueryAdapter(NpgsqlDataSource dataSource)
-    : IAccountQueries, IAccountStatementQuery, Banking.Shared.Infrastructure.Security.IAccountOwnershipLookup
+    : IAccountQueries, IAccountStatementQuery, IAccountLookup,
+      Banking.Shared.Infrastructure.Security.IAccountOwnershipLookup
 {
     public async Task<IReadOnlyList<AccountDetails>> ListByCustomerAsync(long customerId, CancellationToken ct)
     {
         await using var connection = await dataSource.OpenConnectionAsync(ct);
         var rows = await connection.QueryAsync<AccountDetails>(new CommandDefinition("""
             SELECT id, customer_id AS "CustomerId", account_type AS "Type", balance
+            FROM accounts WHERE customer_id = @customerId ORDER BY id
+            """, new { customerId }, cancellationToken: ct));
+        return rows.AsList();
+    }
+
+    public async Task<IReadOnlyList<AccountSummary>> FindSummariesByCustomerIdAsync(long customerId, CancellationToken ct)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(ct);
+        var rows = await connection.QueryAsync<AccountSummary>(new CommandDefinition("""
+            SELECT id, account_type AS "Type", balance
             FROM accounts WHERE customer_id = @customerId ORDER BY id
             """, new { customerId }, cancellationToken: ct));
         return rows.AsList();

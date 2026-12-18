@@ -21,7 +21,12 @@ Working notes for resuming the .NET port. The architecture rules and the checkli
   - Accounts: `POST /api/accounts`, `GET /api/customers/{id}/accounts`,
     `GET /api/accounts/{id}/statement`, and `POST /api/transfers`. Transfers publish `TransferCompleted`.
     Customer and account ownership checks use the shared policies and the Accounts ownership lookup.
-- Tests: TUnit unit and integration tests on PostgreSQL through Testcontainers. Docker must be
+    `Banking.Accounts.Contracts` exposes `IAccountLookup` and `AccountSummary`.
+  - Notifications: `IEventListener<TransferCompleted>` records a `TRANSFERENCIA` notice for the source holder via
+    `ICustomerLookup` after commit; email failures are recorded as `FALLIDA` without rolling back the transfer.
+  - Composition: `GET /api/customers/{id}/profile-with-accounts` (`Banking.Composition`, outside the modules,
+    composing only `Banking.Customers.Contracts` and `Banking.Accounts.Contracts` with `TellerOrCustomerOwner`).
+- Tests: 107 TUnit unit and integration tests on PostgreSQL through Testcontainers. Docker must be
   running; on this machine Docker is Kiri (`kiri engine start`).
 
 ## Decisions already taken
@@ -42,24 +47,19 @@ Working notes for resuming the .NET port. The architecture rules and the checkli
 
 Each slice follows the checklist in `AGENTS.md`. Java sources are relative to `src/main/java/gt/edu/cunoc/banking/`.
 
-1. **Transfer notification.** Java: `notifications/core/event/NotificationListeners.java`.
-   - Add `IEventListener<TransferCompleted>`: a notice of kind `TRANSFERENCIA` to the source holder, looked up through
-     `ICustomerLookup`.
-2. **Composition.** Java route: `GET /api/customers/{id}/profile-with-accounts` (apply `AuthorizationPolicies.TellerOrCustomerOwner`); Java: `composition/profilewithaccounts`.
-   - The endpoint composes both modules' public contracts only.
-3. **SMTP email.** Java: `notifications/infrastructure/notification/SmtpEmailSender.java`.
+1. **SMTP email.** Java: `notifications/infrastructure/notification/SmtpEmailSender.java`.
    - Port it with MailKit, using 2 s timeouts.
    - Choose the adapter per environment: console in development and tests, SMTP in Docker (Mailpit).
-4. **Docker.** Java: `Dockerfile`, `compose.yaml`.
+2. **Docker.** Java: `Dockerfile`, `compose.yaml`.
    - Multi-stage image on `mcr.microsoft.com/dotnet/aspnet:10.0`, which is non-root by default.
    - Compose with `postgres:17` and `axllent/mailpit`.
    - JSON logs in the container (Serilog `CompactJsonFormatter` via `appsettings.Docker.json`).
-5. **Parity details.**
+3. **Parity details.**
    - `GET /api/status` (Java: `shared/StatusController.java`).
    - `X-Trace-Id` request/response header (Java: `shared/RequestTracingFilter.java`). Today the problem `traceId` is
      ASP.NET's W3C id.
    - Demo data as a separate DbUp script set enabled by configuration (`db/demo/R__datos_demostracion.sql`).
-6. **Blazor Server entry point.** Do this after the API reaches parity.
+4. **Blazor Server entry point.** Do this after the API reaches parity.
    - Add a `Banking.Web` host that reuses the modules (a `Ui` folder per slice, or one Razor Class Library per module).
    - Register module UI assemblies in `Router.AdditionalAssemblies` and `MapRazorComponents<App>().AddAdditionalAssemblies(...)`.
    - In Blazor Server a scoped `DbContext` lives for the whole circuit. Revisit how `ModuleDbContext` and

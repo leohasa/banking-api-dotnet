@@ -1,4 +1,5 @@
 using System.Reflection;
+using Banking.Accounts.Contracts;
 using Banking.Accounts.Core.Ports.Out;
 using Banking.Accounts.Infrastructure.Persistence;
 using Banking.Accounts.UseCases.AccountStatement.Core;
@@ -23,6 +24,7 @@ public static class AccountsModule
         services.AddScoped<AccountQueryAdapter>();
         services.AddScoped<IAccountQueries>(sp => sp.GetRequiredService<AccountQueryAdapter>());
         services.AddScoped<IAccountStatementQuery>(sp => sp.GetRequiredService<AccountQueryAdapter>());
+        services.AddScoped<IAccountLookup>(sp => sp.GetRequiredService<AccountQueryAdapter>());
         services.AddScoped<IAccountOwnershipLookup>(sp => sp.GetRequiredService<AccountQueryAdapter>());
         services.AddScoped<OpenAccountUseCase>();
         services.AddScoped<ListAccountsByCustomerUseCase>();
