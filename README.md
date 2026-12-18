@@ -43,6 +43,14 @@ dotnet run --project src/Banking.Api        # http://127.0.0.1:8080, API referen
 
 The DbUp scripts in `src/Banking.Api/Database/Scripts` run at startup.
 
+`GET /api/status` is public and returns `{"status":"ok","service":"banking-api"}`. For a database health
+check, use `/health/ready` instead. Send `X-Trace-Id` to correlate requests, responses and Problem Details.
+The API accepts one ID of 1–64 ASCII letters, digits or hyphens; otherwise it generates one.
+
+For a **disposable local database only**, set `DemoData__Enabled=true` before starting the API to apply the
+separate DbUp demo script set. The fictional users are `cajero`, `lucia` and `carlos`, with the public demo
+password `Demo#2026`. The flag is off by default. Disabling it later does not remove inserted rows.
+
 ## Test
 
 Docker must be running (Testcontainers starts `postgres:17`).

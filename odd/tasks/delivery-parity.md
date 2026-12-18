@@ -1,0 +1,20 @@
+# SMTP, Docker, and API parity
+Branch: `feat/delivery-parity` from `11794eb`. Delivery: local branch only (`ask-on-risk`). Runner: TUnit and Docker Compose.
+Forecast: approximately 450–600 authored changed lines across three work units.
+
+## Specs
+- S1: **SMTP:** add the MailKit adapter, with 2 s timeouts, while retaining console delivery in development and tests and using Mailpit in Docker.
+- S2: **Docker:** multi-stage .NET 10 build, non-root runtime, Compose with PostgreSQL 17 and Mailpit, and compact JSON logs in Docker.
+- S3: **Parity details:** `GET /api/status`, `X-Trace-Id` request/response header, and demonstration data in a separate DbUp script set enabled by configuration. Reference: Java `900131a`.
+- S4: Work in an isolated worktree. Do not integrate into `main` or publish.
+
+## Tasks
+- T1 · S1 · inline · `1a70786`; focused 3/3; risk item 5 (MailKit dependency)
+- T2 · S2 · inline · pending; risk item 5 (container delivery)
+- T3 · S3 · inline · focused HTTP 5/5 and demo 1/1; risk items 1 and 2 (seeded accounts and caller-supplied request correlation)
+
+## Log
+- L1: Procede con los puntos 4, 5 y 6 en un worktree diferente, no integres hasta que te indique
+- L2: Isolated branch from `11794eb`; pre-existing Notifications and JWT test edits in the main worktree are outside scope.
+- L3: Observed RED for SMTP selection, public status, safe trace correlation, and opt-in demo login. The baseline also reproduced the known `RejectsMissingOrShortJwtSecretOnStartup` race; its separate fix was not copied into this branch.
+- L4: Targeted SMTP, HTTP and demo checks passed. Demo-only variable substitution is disabled because DbUp otherwise interprets BCrypt's dollar delimiters as variable syntax. Existing schema scripts remain unchanged.
