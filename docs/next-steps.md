@@ -48,16 +48,19 @@ Each slice follows the checklist in `AGENTS.md`. Java sources are relative to `s
    - The photo endpoint needs `AllowFileUploads()` in FastEndpoints, and a size limit.
 3. **Resource ownership.** Java: `shared/security/ResourceOwnership.java` and the rules in `SecurityConfig.java`.
    - `GET /api/customers/{id}` and its sub-resources: TELLER, or the CUSTOMER whose `customer_id` claim matches.
-   - `GET /api/accounts/{id}/statement`: TELLER, or the owner of the account.
-   - `POST /api/transfers`: CUSTOMER; the source account owner is checked in the endpoint.
-4. **Accounts module.** Java routes:
+     The Accounts list applies this policy.
+   - `GET /api/accounts/{id}/statement`: Accounts checks for a TELLER or the account owner.
+   - `POST /api/transfers`: Accounts requires CUSTOMER and checks source-account ownership in the endpoint.
+4. **Accounts module — implemented in isolation.** Java routes:
    - `POST /api/accounts`
    - `GET /api/customers/{id}/accounts`
    - `GET /api/accounts/{id}/statement`
    - `POST /api/transfers`
 
    Java: `accounts/`; scripts V1 (accounts part), V2 (non-negative balance), V3 (movements), V4 (drop FK to customers).
-   - Accounts needs `ICustomerLookup` from `Banking.Customers.Contracts` (Java `customers/core/moduleapi`).
+   - Accounts uses `ICustomerLookup` from `Banking.Customers.Contracts` (Java `customers/core/moduleapi`). The isolated
+     PostgreSQL tests substitute it through the test host. Production startup with the Customers registration and
+     real-provider open/list verification are pending integration.
    - The transfer publishes `TransferCompleted`.
 5. **Transfer notification.** Java: `notifications/core/event/NotificationListeners.java`.
    - Add `IEventListener<TransferCompleted>`: a notice of kind `TRANSFERENCIA` to the source holder, looked up through
