@@ -1,0 +1,276 @@
+@baseUrl = http://127.0.0.1:8080
+
+### 0a. Sign in as teller (requires DemoData__Enabled=true; demo password: Demo#2026) -> 200 with accessToken
+# Saves tokens in JetBrains Rider/IntelliJ HTTP Client globals for the requests below.
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"username": "cajero", "password": "Demo#2026"}
+
+> {% client.global.set("tellerToken", response.body.accessToken); %}
+
+### 0b. Sign in as customer Lucia (demo owner of accounts 1 and 2) -> 200
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"username": "lucia", "password": "Demo#2026"}
+
+> {% client.global.set("luciaToken", response.body.accessToken); %}
+
+### 0c. Sign in as customer Carlos (demo owner of account 3) -> 200
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"username": "carlos", "password": "Demo#2026"}
+
+> {% client.global.set("carlosToken", response.body.accessToken); %}
+
+### 1a. Service status with trace correlation -> 200 + echoed X-Trace-Id
+GET {{baseUrl}}/api/status
+X-Trace-Id: manual-smoke-01
+
+### 1b. Liveness probe -> 200
+GET {{baseUrl}}/health/live
+
+### 1c. Readiness probe (includes PostgreSQL check) -> 200
+GET {{baseUrl}}/health/ready
+
+### 1d. OpenAPI document -> 200 (Scalar UI available at {{baseUrl}}/scalar/v1)
+GET {{baseUrl}}/openapi/v1.json
+
+### 2. List customers -> 200 {content: [...], page: {...}}
+GET {{baseUrl}}/api/customers
+Authorization: Bearer {{tellerToken}}
+
+### 3. Register customer -> 201 + Location, normalized email (triggers BIENVENIDA email)
+POST {{baseUrl}}/api/customers
+Authorization: Bearer {{tellerToken}}
+Content-Type: application/json
+
+{
+  "name": "Ana Lopez",
+  "email": "ANA.LOPEZ@EXAMPLE.COM"
+}
+
+### 4. Get customer by id -> 200
+GET {{baseUrl}}/api/customers/1
+Authorization: Bearer {{tellerToken}}
+
+### 5. Invalid customer input -> 400 Problem Details with errors (name, email)
+POST {{baseUrl}}/api/customers
+Authorization: Bearer {{tellerToken}}
+Content-Type: application/json
+
+{
+  "name": "",
+  "email": "no-es-correo"
+}
+
+### 6. Duplicate customer email -> 409 Problem Details
+POST {{baseUrl}}/api/customers
+Authorization: Bearer {{tellerToken}}
+Content-Type: application/json
+
+{
+  "name": "Ana Duplicada",
+  "email": "ana.lopez@example.com"
+}
+
+### 7. Missing customer -> 404 Problem Details
+GET {{baseUrl}}/api/customers/999
+Authorization: Bearer {{tellerToken}}
+
+### 8. Open savings account -> 201, balance 0.00
+POST {{baseUrl}}/api/accounts
+Authorization: Bearer {{tellerToken}}
+Content-Type: application/json
+
+{
+  "customerId": 1,
+  "type": "SAVINGS"
+}
+
+### 9. Open checking account -> 201
+POST {{baseUrl}}/api/accounts
+Authorization: Bearer {{tellerToken}}
+Content-Type: application/json
+
+{
+  "customerId": 1,
+  "type": "CHECKING"
+}
+
+### 10. Account without type -> 400 Problem Details with errors (type)
+POST {{baseUrl}}/api/accounts
+Authorization: Bearer {{tellerToken}}
+Content-Type: application/json
+
+{
+  "customerId": 1
+}
+
+### 11. Account for missing customer -> 404 Problem Details
+POST {{baseUrl}}/api/accounts
+Authorization: Bearer {{tellerToken}}
+Content-Type: application/json
+
+{
+  "customerId": 999,
+  "type": "SAVINGS"
+}
+
+### 12. Customer accounts -> 200
+GET {{baseUrl}}/api/customers/1/accounts
+Authorization: Bearer {{tellerToken}}
+
+### 13. Upload PNG photo -> 200, mock:// reference
+POST {{baseUrl}}/api/customers/1/photo
+Authorization: Bearer {{tellerToken}}
+Content-Type: multipart/form-data; boundary=FotoBoundary
+
+--FotoBoundary
+Content-Disposition: form-data; name="file"; filename="foto-ejemplo.png"
+Content-Type: image/png
+
+< ./foto-ejemplo.png
+--FotoBoundary--
+
+### 14. Non-image upload -> 400 Problem Details
+POST {{baseUrl}}/api/customers/1/photo
+Authorization: Bearer {{tellerToken}}
+Content-Type: multipart/form-data; boundary=FotoBoundary
+
+--FotoBoundary
+Content-Disposition: form-data; name="file"; filename="nota.txt"
+Content-Type: text/plain
+
+Esto no es una imagen
+--FotoBoundary--
+
+# Negative input and content-type checks (all error responses use application/problem+json).
+
+### 15. Unknown account type -> 400 Problem Details (malformed-body)
+POST {{baseUrl}}/api/accounts
+Authorization: Bearer {{tellerToken}}
+Content-Type: application/json
+
+{
+  "customerId": 1,
+  "type": "PLATINUM"
+}
+
+### 16. Non-numeric route id -> 400 Problem Details
+GET {{baseUrl}}/api/customers/abc
+Authorization: Bearer {{tellerToken}}
+
+### 17. Non-positive route id -> 400 Problem Details with errors (id)
+GET {{baseUrl}}/api/customers/-1
+Authorization: Bearer {{tellerToken}}
+
+### 18. Unsupported media type -> 415 Problem Details
+POST {{baseUrl}}/api/customers/1/photo
+Authorization: Bearer {{tellerToken}}
+Content-Type: text/plain
+
+Ana Lopez
+
+### 19. Filtered, sorted, paged customers -> 200 {content, page}
+GET {{baseUrl}}/api/customers?name=ana&sort=name,asc&page=0&size=2
+Authorization: Bearer {{tellerToken}}
+
+### 20. Page size out of range -> 400 Problem Details with errors (size)
+GET {{baseUrl}}/api/customers?size=500
+Authorization: Bearer {{tellerToken}}
+
+### 21. Disallowed sort field -> 400 Problem Details with errors (sort)
+GET {{baseUrl}}/api/customers?sort=email,asc
+Authorization: Bearer {{tellerToken}}
+
+### 22. Transfer between demo accounts 2 and 3 (triggers TRANSFERENCIA email) -> 201
+POST {{baseUrl}}/api/transfers
+Authorization: Bearer {{luciaToken}}
+Content-Type: application/json
+
+{"sourceAccountId": 2, "targetAccountId": 3, "amount": 100.00}
+
+### 23. Insufficient funds -> 422 Problem Details (business-rule); balances stay unchanged
+POST {{baseUrl}}/api/transfers
+Authorization: Bearer {{carlosToken}}
+Content-Type: application/json
+
+{"sourceAccountId": 3, "targetAccountId": 1, "amount": 99999.00}
+
+### 24. Same account and 3-decimal amount -> 400 Problem Details with errors
+POST {{baseUrl}}/api/transfers
+Authorization: Bearer {{luciaToken}}
+Content-Type: application/json
+
+{"sourceAccountId": 2, "targetAccountId": 2, "amount": 10.001}
+
+### 25. Missing target account -> 404 Problem Details
+POST {{baseUrl}}/api/transfers
+Authorization: Bearer {{luciaToken}}
+Content-Type: application/json
+
+{"sourceAccountId": 2, "targetAccountId": 999, "amount": 10.00}
+
+### 26. Account statement for December (after request 22) -> 200 with lines
+GET {{baseUrl}}/api/accounts/2/statement?from=2026-12-01&to=2026-12-31
+Authorization: Bearer {{luciaToken}}
+
+### 27. Date range without movements -> 200 with empty lines
+GET {{baseUrl}}/api/accounts/2/statement?from=2026-11-01&to=2026-11-30
+Authorization: Bearer {{luciaToken}}
+
+### 28. Inverted date range -> 400 Problem Details (invalid-input)
+GET {{baseUrl}}/api/accounts/2/statement?from=2026-12-31&to=2026-12-01
+Authorization: Bearer {{luciaToken}}
+
+### 29. Edit customer -> 200, normalized email
+PUT {{baseUrl}}/api/customers/1
+Authorization: Bearer {{tellerToken}}
+Content-Type: application/json
+
+{
+  "name": "Lucia Mendez",
+  "email": "LUCIA.MENDEZ@EXAMPLE.COM"
+}
+
+### 30. Profile with accounts composition -> 200
+GET {{baseUrl}}/api/customers/1/profile-with-accounts
+Authorization: Bearer {{tellerToken}}
+
+### 31. Profile with accounts for missing customer -> 404 Problem Details
+GET {{baseUrl}}/api/customers/999/profile-with-accounts
+Authorization: Bearer {{tellerToken}}
+
+### 32. Missing token -> 401 Problem Details (unauthorized) + WWW-Authenticate: Bearer
+GET {{baseUrl}}/api/customers
+
+### 33. Wrong password -> 401 Problem Details, same message as unknown user
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"username": "cajero", "password": "otra"}
+
+### 34. Lucia tries to read another customer -> 403 Problem Details (forbidden)
+GET {{baseUrl}}/api/customers/2
+Authorization: Bearer {{luciaToken}}
+
+### 35. Lucia tries to read another customer's profile with accounts -> 403 Problem Details
+GET {{baseUrl}}/api/customers/2/profile-with-accounts
+Authorization: Bearer {{luciaToken}}
+
+### 36. Lucia tries to transfer from Carlos's account -> 403 Problem Details
+POST {{baseUrl}}/api/transfers
+Authorization: Bearer {{luciaToken}}
+Content-Type: application/json
+
+{"sourceAccountId": 3, "targetAccountId": 2, "amount": 10.00}
+
+### 37. Lucia tries to register a customer (TELLER only) -> 403 Problem Details
+POST {{baseUrl}}/api/customers
+Authorization: Bearer {{luciaToken}}
+Content-Type: application/json
+
+{"name": "Sin Permiso", "email": "sin.permiso@example.com"}
