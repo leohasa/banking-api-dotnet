@@ -1,7 +1,13 @@
 using System.Reflection;
+using Banking.Customers.Contracts;
 using Banking.Customers.Core.Ports.Out;
 using Banking.Customers.Infrastructure.Persistence;
+using Banking.Customers.Infrastructure.Storage;
 using Banking.Customers.UseCases.Create.Core;
+using Banking.Customers.UseCases.Edit.Core;
+using Banking.Customers.UseCases.Get.Core;
+using Banking.Customers.UseCases.List.Core;
+using Banking.Customers.UseCases.UploadPhoto.Core;
 using Banking.Shared.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -18,7 +24,14 @@ public static class CustomersModule
         services.AddModuleDbContext<CustomersDbContext>();
         services.AddScoped<ICustomersUnitOfWork>(sp => sp.GetRequiredService<CustomersDbContext>());
         services.AddScoped<ICustomerRepository, CustomerPersistenceAdapter>();
+        services.AddScoped<ICustomerQueries, CustomerQueryAdapter>();
+        services.AddScoped<ICustomerLookup, CustomerQueryAdapter>();
         services.AddScoped<CreateCustomerUseCase>();
+        services.AddScoped<GetCustomerUseCase>();
+        services.AddScoped<ListCustomersUseCase>();
+        services.AddScoped<EditCustomerUseCase>();
+        services.AddScoped<UploadCustomerPhotoUseCase>();
+        services.AddScoped<IPhotoStorage, MockPhotoStorage>();
         return services;
     }
 }
