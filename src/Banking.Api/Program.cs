@@ -17,10 +17,16 @@ using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddSerilog((services, logger) => logger
-    .ReadFrom.Configuration(services.GetRequiredService<IConfiguration>())
-    .ReadFrom.Services(services)
-    .Enrich.FromLogContext());
+builder.Services.AddSerilog((services, logger) =>
+{
+    var configuration = services.GetRequiredService<IConfiguration>();
+    logger.ReadFrom.Configuration(configuration).ReadFrom.Services(services).Enrich.FromLogContext();
+    if (!configuration.GetSection("Serilog:WriteTo").Exists())
+    {
+        logger.WriteTo.Console(outputTemplate:
+            "[{Timestamp:HH:mm:ss} {Level:u3}] [{traceId}] {SourceContext}: {Message:lj}{NewLine}{Exception}");
+    }
+});
 
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
 {
@@ -46,7 +52,8 @@ var app = builder.Build();
 DatabaseMigrator.Apply(
     app.Configuration.GetConnectionString(PersistenceServiceCollectionExtensions.ConnectionStringName)
         ?? throw new InvalidOperationException("Missing connection string 'Banking'."),
-    app.Configuration.GetValue<bool>("DemoData:Enabled"));
+    app.Configuration.GetValue<bool>("DemoData:Enabled"),
+    app.Logger);
 
 app.UseMiddleware<RequestTraceMiddleware>();
 app.UseExceptionHandler();

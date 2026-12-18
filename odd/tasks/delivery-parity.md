@@ -10,11 +10,13 @@ Forecast: approximately 450–600 authored changed lines across three work units
 
 ## Tasks
 - T1 · S1 · inline · `1a70786`; focused 3/3; risk item 5 (MailKit dependency)
-- T2 · S2 · inline · pending; risk item 5 (container delivery)
-- T3 · S3 · inline · focused HTTP 5/5 and demo 1/1; risk items 1 and 2 (seeded accounts and caller-supplied request correlation)
+- T2 · S2 · inline · Compose config and Docker-profile smoke green; container image build pending; risk item 5 (container delivery)
+- T3 · S3 · inline · `378ba98`; focused HTTP 5/5 and demo 1/1; risk items 1 and 2 (seeded accounts and caller-supplied request correlation)
 
 ## Log
 - L1: Procede con los puntos 4, 5 y 6 en un worktree diferente, no integres hasta que te indique
 - L2: Isolated branch from `11794eb`; pre-existing Notifications and JWT test edits in the main worktree are outside scope.
 - L3: Observed RED for SMTP selection, public status, safe trace correlation, and opt-in demo login. The baseline also reproduced the known `RejectsMissingOrShortJwtSecretOnStartup` race; its separate fix was not copied into this branch.
 - L4: Targeted SMTP, HTTP and demo checks passed. Demo-only variable substitution is disabled because DbUp otherwise interprets BCrypt's dollar delimiters as variable syntax. Existing schema scripts remain unchanged.
+- L5: `docker compose config --quiet` failed on the baseline (no Compose file) and now passes. Release publish succeeded from the local package cache. With cached Compose PostgreSQL and Mailpit services, the published API ran locally in Docker mode: readiness 200, customer registration 201, one email in Mailpit, and 27 valid JSON lines with the expected request trace. The .NET SDK/runtime base images are not cached; the image was not built or started.
+- L6: Final solution build passed with zero warnings/errors. Full suite: 101 passed of 102; the sole failure was the same baseline JWT startup-test `ObjectDisposedException`. No change to that test.
