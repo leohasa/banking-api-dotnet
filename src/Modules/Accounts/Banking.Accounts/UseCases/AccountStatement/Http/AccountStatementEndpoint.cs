@@ -13,7 +13,7 @@ internal sealed class AccountStatementEndpoint(AccountStatementUseCase useCase)
     {
         Get("/api/accounts/{id}/statement");
         Roles("TELLER", "CUSTOMER");
-        Policies(AccountReadAuthorization.Statement);
+        Policies(Banking.Shared.Infrastructure.Security.AuthorizationPolicies.TellerOrAccountOwner);
     }
 
     public override async Task HandleAsync(AccountStatementRequest request, CancellationToken ct)

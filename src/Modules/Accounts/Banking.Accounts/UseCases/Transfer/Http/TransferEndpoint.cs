@@ -1,6 +1,5 @@
-using Banking.Accounts.Core.Ports.Out;
-using Banking.Accounts.Http;
 using Banking.Accounts.UseCases.Transfer.Core;
+using Banking.Shared.Infrastructure.Security;
 using FastEndpoints;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication;
@@ -9,7 +8,7 @@ using Riok.Mapperly.Abstractions;
 
 namespace Banking.Accounts.UseCases.Transfer.Http;
 
-internal sealed class TransferEndpoint(TransferUseCase useCase, IAccountQueries accounts)
+internal sealed class TransferEndpoint(TransferUseCase useCase, ResourceOwnership ownership)
     : Endpoint<TransferEndpoint.TransferRequest, TransferEndpoint.TransferResponse>
 {
     public override void Configure()
@@ -21,8 +20,7 @@ internal sealed class TransferEndpoint(TransferUseCase useCase, IAccountQueries 
     public override async Task HandleAsync(TransferRequest request, CancellationToken ct)
     {
         var command = TransferWebMapper.ToCommand(request.Body!);
-        if (AccountsCaller.CustomerId(User) is not long customerId ||
-            !await accounts.IsOwnedByAsync(command.SourceAccountId, customerId, ct))
+        if (!await ownership.OwnsAccountAsync(User, command.SourceAccountId, ct))
         {
             await HttpContext.ForbidAsync();
             return;

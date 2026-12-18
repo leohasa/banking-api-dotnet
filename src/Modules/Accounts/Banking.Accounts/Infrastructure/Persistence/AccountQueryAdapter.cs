@@ -7,7 +7,8 @@ using Npgsql;
 
 namespace Banking.Accounts.Infrastructure.Persistence;
 
-internal sealed class AccountQueryAdapter(NpgsqlDataSource dataSource) : IAccountQueries, IAccountStatementQuery
+internal sealed class AccountQueryAdapter(NpgsqlDataSource dataSource)
+    : IAccountQueries, IAccountStatementQuery, Banking.Shared.Infrastructure.Security.IAccountOwnershipLookup
 {
     public async Task<IReadOnlyList<AccountDetails>> ListByCustomerAsync(long customerId, CancellationToken ct)
     {
@@ -26,7 +27,7 @@ internal sealed class AccountQueryAdapter(NpgsqlDataSource dataSource) : IAccoun
             "SELECT EXISTS (SELECT FROM accounts WHERE id = @id)", new { id }, cancellationToken: ct));
     }
 
-    public async Task<bool> IsOwnedByAsync(long id, long customerId, CancellationToken ct)
+    public async Task<bool> CustomerOwnsAccountAsync(long customerId, long id, CancellationToken ct)
     {
         await using var connection = await dataSource.OpenConnectionAsync(ct);
         return await connection.ExecuteScalarAsync<bool>(new CommandDefinition(

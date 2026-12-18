@@ -1,12 +1,12 @@
 using System.Reflection;
 using Banking.Accounts.Core.Ports.Out;
-using Banking.Accounts.Http;
 using Banking.Accounts.Infrastructure.Persistence;
 using Banking.Accounts.UseCases.AccountStatement.Core;
 using Banking.Accounts.UseCases.ListAccountsByCustomer.Core;
 using Banking.Accounts.UseCases.OpenAccount.Core;
 using Banking.Accounts.UseCases.Transfer.Core;
 using Banking.Shared.Infrastructure;
+using Banking.Shared.Infrastructure.Security;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Banking.Accounts;
@@ -23,12 +23,12 @@ public static class AccountsModule
         services.AddScoped<AccountQueryAdapter>();
         services.AddScoped<IAccountQueries>(sp => sp.GetRequiredService<AccountQueryAdapter>());
         services.AddScoped<IAccountStatementQuery>(sp => sp.GetRequiredService<AccountQueryAdapter>());
+        services.AddScoped<IAccountOwnershipLookup>(sp => sp.GetRequiredService<AccountQueryAdapter>());
         services.AddScoped<OpenAccountUseCase>();
         services.AddScoped<ListAccountsByCustomerUseCase>();
         services.AddScoped<AccountStatementUseCase>();
         services.AddScoped<IMovementRepository, MovementPersistenceAdapter>();
         services.AddScoped<TransferUseCase>();
-        AccountReadAuthorization.AddPolicies(services);
         return services;
     }
 }

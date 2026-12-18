@@ -1,6 +1,7 @@
 using Banking.Accounts.Core.ReadModel;
 using Banking.Accounts.Http;
 using Banking.Accounts.UseCases.ListAccountsByCustomer.Core;
+using Banking.Shared.Infrastructure.Security;
 using FastEndpoints;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,7 +16,7 @@ internal sealed class ListAccountsByCustomerEndpoint
     {
         Get("/api/customers/{id}/accounts");
         Roles("TELLER", "CUSTOMER");
-        Policies(AccountReadAuthorization.List);
+        Policies(AuthorizationPolicies.TellerOrCustomerOwner);
     }
 
     public override async Task HandleAsync(ListAccountsByCustomerRequest request, CancellationToken ct)

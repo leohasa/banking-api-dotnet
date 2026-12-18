@@ -15,7 +15,13 @@ Working notes for resuming the .NET port. The architecture rules and the checkli
   - `POST /api/customers` end to end (publishes `CustomerRegistered`; Notifications records a welcome notice).
   - `POST /api/auth/login` end to end (`Banking.Identity`: `app_users` DbUp script, `BCrypt.Net-Next` with dummy
     comparison for unknown users, `JsonWebTokenHandler` HS256 token issuance with `role` and `customer_id` claims).
-- Tests: 44 TUnit tests (unit tests, plus integration tests on PostgreSQL through Testcontainers). Docker must be
+  - Customers: `GET /api/customers/{id}`, `GET /api/customers`, `PUT /api/customers/{id}`, and
+    `POST /api/customers/{id}/photo`. Reads use Dapper; photo uploads are limited to 2 MiB.
+    Accounts uses the production `ICustomerLookup` implemented by Customers.
+  - Accounts: `POST /api/accounts`, `GET /api/customers/{id}/accounts`,
+    `GET /api/accounts/{id}/statement`, and `POST /api/transfers`. Transfers publish `TransferCompleted`.
+    Customer and account ownership checks use the shared policies and the Accounts ownership lookup.
+- Tests: TUnit unit and integration tests on PostgreSQL through Testcontainers. Docker must be
   running; on this machine Docker is Kiri (`kiri engine start`).
 
 ## Decisions already taken
@@ -36,43 +42,24 @@ Working notes for resuming the .NET port. The architecture rules and the checkli
 
 Each slice follows the checklist in `AGENTS.md`. Java sources are relative to `src/main/java/gt/edu/cunoc/banking/`.
 
-1. **Customers: get, list, edit, upload photo.** Java routes:
-   - `GET /api/customers/{id}` (apply `AuthorizationPolicies.TellerOrCustomerOwner`)
-   - `GET /api/customers` (paging, name filter, sort, max size)
-   - `PUT /api/customers/{id}`
-   - `POST /api/customers/{id}/photo` (multipart, 2 MB)
-
-   Java: `customers/usecases/{get,list,edit,uploadphoto}`, `customers/core/readmodel`, `customers/infrastructure/storage/MockPhotoStorage`.
-   - Use Dapper for the read model queries.
-   - The photo endpoint needs `AllowFileUploads()` in FastEndpoints, and a size limit.
-2. **Accounts module.** Java routes:
-   - `POST /api/accounts`
-   - `GET /api/customers/{id}/accounts` (apply `AuthorizationPolicies.TellerOrCustomerOwner`)
-   - `GET /api/accounts/{id}/statement` (apply `AuthorizationPolicies.TellerOrAccountOwner`)
-   - `POST /api/transfers` (CUSTOMER; check source account ownership via `ResourceOwnership.OwnsAccountAsync` in the endpoint)
-
-   Java: `accounts/`; scripts V1 (accounts part), V2 (non-negative balance), V3 (movements), V4 (drop FK to customers).
-   - Accounts needs `ICustomerLookup` from `Banking.Customers.Contracts` (Java `customers/core/moduleapi`).
-   - Register an `IAccountOwnershipLookup` adapter in `AccountsModule` backed by `IAccountLookup` (replaces the fail-closed `NullAccountOwnershipLookup` default).
-   - The transfer publishes `TransferCompleted`.
-3. **Transfer notification.** Java: `notifications/core/event/NotificationListeners.java`.
+1. **Transfer notification.** Java: `notifications/core/event/NotificationListeners.java`.
    - Add `IEventListener<TransferCompleted>`: a notice of kind `TRANSFERENCIA` to the source holder, looked up through
      `ICustomerLookup`.
-4. **Composition.** Java route: `GET /api/customers/{id}/profile-with-accounts` (apply `AuthorizationPolicies.TellerOrCustomerOwner`); Java: `composition/profilewithaccounts`.
+2. **Composition.** Java route: `GET /api/customers/{id}/profile-with-accounts` (apply `AuthorizationPolicies.TellerOrCustomerOwner`); Java: `composition/profilewithaccounts`.
    - The endpoint composes both modules' public contracts only.
-5. **SMTP email.** Java: `notifications/infrastructure/notification/SmtpEmailSender.java`.
+3. **SMTP email.** Java: `notifications/infrastructure/notification/SmtpEmailSender.java`.
    - Port it with MailKit, using 2 s timeouts.
    - Choose the adapter per environment: console in development and tests, SMTP in Docker (Mailpit).
-6. **Docker.** Java: `Dockerfile`, `compose.yaml`.
+4. **Docker.** Java: `Dockerfile`, `compose.yaml`.
    - Multi-stage image on `mcr.microsoft.com/dotnet/aspnet:10.0`, which is non-root by default.
    - Compose with `postgres:17` and `axllent/mailpit`.
    - JSON logs in the container (Serilog `CompactJsonFormatter` via `appsettings.Docker.json`).
-7. **Parity details.**
+5. **Parity details.**
    - `GET /api/status` (Java: `shared/StatusController.java`).
    - `X-Trace-Id` request/response header (Java: `shared/RequestTracingFilter.java`). Today the problem `traceId` is
      ASP.NET's W3C id.
    - Demo data as a separate DbUp script set enabled by configuration (`db/demo/R__datos_demostracion.sql`).
-8. **Blazor Server entry point.** Do this after the API reaches parity.
+6. **Blazor Server entry point.** Do this after the API reaches parity.
    - Add a `Banking.Web` host that reuses the modules (a `Ui` folder per slice, or one Razor Class Library per module).
    - Register module UI assemblies in `Router.AdditionalAssemblies` and `MapRazorComponents<App>().AddAdditionalAssemblies(...)`.
    - In Blazor Server a scoped `DbContext` lives for the whole circuit. Revisit how `ModuleDbContext` and

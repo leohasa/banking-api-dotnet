@@ -1,5 +1,6 @@
 using Banking.Customers.Core.ReadModel;
 using Banking.Customers.UseCases.Get.Core;
+using Banking.Shared.Infrastructure.Security;
 using FastEndpoints;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
@@ -14,11 +15,7 @@ internal sealed class GetCustomerEndpoint(GetCustomerUseCase useCase)
     {
         Get("/api/customers/{id}");
         Roles("TELLER", "CUSTOMER");
-        Policy(policy => policy.RequireAssertion(context =>
-            context.User.IsInRole("TELLER") ||
-            (context.Resource is HttpContext http &&
-             context.User.FindFirst("customer_id")?.Value is { } customerId &&
-             string.Equals(customerId, http.Request.RouteValues["id"] as string, StringComparison.Ordinal))));
+        Policies(AuthorizationPolicies.TellerOrCustomerOwner);
     }
 
     public override async Task HandleAsync(GetCustomerRequest request, CancellationToken ct)
