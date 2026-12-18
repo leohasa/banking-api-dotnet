@@ -12,7 +12,6 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using TUnit.AspNetCore;
 
 namespace Banking.Tests.Security;
 
@@ -20,17 +19,31 @@ namespace Banking.Tests.Security;
 public class SecurityConfigurationTests(BankingApiFactory api)
 {
     [Test]
+    [Arguments(null)]
     [Arguments("")]
     [Arguments("   ")]
     [Arguments("short-secret-31-bytes-123456789")]
     [Arguments("                                ")]
-    public async Task RejectsMissingOrShortJwtSecretOnStartup(string invalidSecret)
+    public async Task RejectsMissingOrShortJwtSecretOnStartup(string? invalidSecret)
     {
-        await using var factory = new InvalidJwtSecretFactory(api.Database.ConnectionString, invalidSecret);
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Configuration.Sources.Clear();
+        if (invalidSecret is not null)
+        {
+            builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Jwt:Secret"] = invalidSecret,
+            });
+        }
+        builder.Services.AddBankingSecurity();
 
-        var exception = Assert.Throws<OptionsValidationException>(() => factory.CreateClient());
+        await using var app = builder.Build();
 
-        await Assert.That(exception.Message).Contains("Jwt:Secret");
+        var exception = await Assert.ThrowsAsync<OptionsValidationException>(() => app.StartAsync());
+
+        await Assert.That(exception).IsNotNull();
+        await Assert.That(exception!.Message).Contains("Jwt:Secret");
     }
 
     [Test]
@@ -89,19 +102,5 @@ public class SecurityConfigurationTests(BankingApiFactory api)
         var response = await client.GetAsync(path);
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
-    }
-
-    private sealed class InvalidJwtSecretFactory(string connectionString, string jwtSecret)
-        : TestWebApplicationFactory<Program>
-    {
-        protected override void ConfigureWebHost(IWebHostBuilder builder)
-        {
-            builder.UseEnvironment("Testing");
-            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["ConnectionStrings:Banking"] = connectionString,
-                ["Jwt:Secret"] = jwtSecret,
-            }));
-        }
     }
 }
